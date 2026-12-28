@@ -4,6 +4,7 @@
 // Was eine glaubwürdige Zeit ist, prüft die Datenbank (werkzeug/webseite/datenbank.sql).
 'use strict';
 (() => {
+  R.WEBSEITE = 'https://semlao.github.io/grandlap/'; // dorthin schickt die Seite auf claude.ai ihre Besucher
   const ZIEL = R.NETZ || { url: 'https://pcoxmbdvdjfzqnqamikw.supabase.co', key: 'sb_publishable_IwRBBWriN0fZMdTt2uD_jA_OOByVQB0' }; if (!ZIEL.url) { R.netz = null; return; }
   const gut = i => i && /^[0-9a-f-]{36}$/.test(i.id) && typeof i.key == 'string' && i.key.length >= 40;
   let ich = null; try { ich = JSON.parse(localStorage.getItem('grandlap-ich')); } catch { }
