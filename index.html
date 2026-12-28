@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Grand Lap</title>
+<meta name="description" content="Eine Runde gegen die schnellste Runde des Tages. Jeden Tag eine neue Strecke, direkt im Browser, am Handy und am Computer.">
+<meta name="theme-color" content="#25617C">
+<link rel="icon" href="bilder/zeichen_192.png"><link rel="apple-touch-icon" href="bilder/zeichen_180.png"><link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Grand Lap"><meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta property="og:type" content="website"><meta property="og:title" content="Grand Lap"><meta property="og:description" content="Eine Runde gegen die schnellste Runde des Tages. Jeden Tag eine neue Strecke, direkt im Browser, am Handy und am Computer."><meta property="og:locale" content="de_DE">
+<link rel="canonical" href="https://semlao.github.io/grandlap/"><meta property="og:url" content="https://semlao.github.io/grandlap/"><meta property="og:image" content="https://semlao.github.io/grandlap/bilder/vorschau.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<link rel="preload" href="schrift/jersey10.ttf" as="font" type="font/ttf" crossorigin>
+<style>
+@font-face{font-family:"Jersey 10";src:url(schrift/jersey10.ttf) format("truetype");font-display:swap}
+@font-face{font-family:Barlow;font-weight:500;src:url(schrift/barlow-500.woff2) format("woff2");font-display:swap}
+@font-face{font-family:Barlow;font-weight:600;src:url(schrift/barlow-600.woff2) format("woff2");font-display:swap}
+:root{color-scheme:dark;--tinte:#14181B;--gelb:#FFD02E;--gold:#C98F00;--papier:#F5F2EA;--blau:#25617C;--tief:#1A475C;--hell:#DCEBF1;--pix:"Jersey 10","Barlow Condensed","Arial Narrow",sans-serif}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{margin:0;background:var(--blau);color:var(--papier);font:500 15px/20px Barlow,"Helvetica Neue",Arial,sans-serif;overflow:hidden;overscroll-behavior:none;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+[hidden]{display:none!important}
+p,h1,h2{margin:0}
+button,a.k{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-decoration:none;touch-action:manipulation}
+button:focus-visible{outline:3px solid var(--gelb);outline-offset:3px}
+.gelb:focus-visible{outline-color:var(--papier)}
+#bild{position:fixed;inset:0;width:100%;height:100%;display:block;outline:0;touch-action:none}
+#regen{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+#buehne,#hud,#ueber{position:fixed;left:0;top:0;transform-origin:0 0;overflow:hidden}
+#buehne{background:var(--blau)}
+#hud{pointer-events:none}
+#hud button,#hud .lenk,#hud .pedale{pointer-events:auto}
+.pix{font-family:var(--pix);font-weight:400}
+.hart{text-shadow:0 3px 0 #123646}
+.h{color:var(--hell)}
+.ab{position:absolute}
+.zeile{display:flex;align-items:center}
+.eck{clip-path:polygon(0 6px,3px 6px,3px 3px,6px 3px,6px 0,calc(100% - 6px) 0,calc(100% - 6px) 3px,calc(100% - 3px) 3px,calc(100% - 3px) 6px,100% 6px,100% calc(100% - 6px),calc(100% - 3px) calc(100% - 6px),calc(100% - 3px) calc(100% - 3px),calc(100% - 6px) calc(100% - 3px),calc(100% - 6px) 100%,6px 100%,6px calc(100% - 3px),3px calc(100% - 3px),3px calc(100% - 6px),0 calc(100% - 6px))}
+.wurf{filter:drop-shadow(0 5px 0 rgba(10,32,43,.6))}
+.dunkel{background:var(--tinte)}
+.gelb,.hellk,.rotk{color:var(--tinte);display:flex;align-items:center;justify-content:center;font-weight:600;transition:transform .06s}
+.gelb{background:var(--gelb);box-shadow:inset 0 -6px 0 var(--gold),inset 0 3px 0 #FFEFA6}
+.hellk{background:var(--papier);box-shadow:inset 0 -5px 0 #B4BABB,inset 0 3px 0 #fff;padding-bottom:4px}
+.gelb:active,.hellk:active,.dunkel.k:active{transform:translateY(3px)}
+.grund{position:absolute;inset:0;background:repeating-conic-gradient(#296A87 0 25%,#25617C 0 50%) 0 0/56px 56px;animation:grund 12s steps(56) infinite}
+.band{height:12px;background:repeating-conic-gradient(#14181B 0 25%,#F5F2EA 0 50%) 0 0/12px 12px;animation:band 1.5s steps(6) infinite}
+.lichter{animation:lichter 1s steps(2) infinite}
+.motor{animation:motor .26s step-end infinite}
+.heute{animation:heute 1s step-end infinite}
+.fest{display:none}
+.tafel{border-collapse:separate;border-spacing:0;width:100%;font-family:var(--pix)}
+.tafel td,.tafel th{padding:0;font-weight:400;text-align:left;white-space:nowrap}
+.tafel tr+tr td,.tafel tr+tr th{border-top:2px solid #2B3339}
+.tafel tr:nth-child(2) td,.tafel tr:nth-child(2) th{border-top-color:transparent}
+.tafel td:first-child{color:#B9C2C7}
+.tafel td:last-child{color:var(--gelb);text-align:right}
+.tafel .eins td,.tafel .eins th{background:var(--gelb);color:var(--tinte)}
+.tafel .ich:not(.eins) td,.tafel .ich:not(.eins) th{background:#2F7EA0;color:#fff;border-top-color:transparent}
+.tafel .eins :is(td,th):not(:last-child){box-shadow:1px 0 0 var(--gelb)}
+.tafel .ich:not(.eins) :is(td,th):not(:last-child){box-shadow:1px 0 0 #2F7EA0}
+.tafel .frisch :is(td,th){animation:frisch 3s steps(9)}
+.tafel small{font:600 10px/10px Barlow,Arial,sans-serif;letter-spacing:.03em;color:#8FB3C2;margin-left:5px;vertical-align:.28em}
+.tafel .eins small{color:#7A5A00}.gross .tafel small{font-size:13px;margin-left:8px}.tafel .ich:not(.eins) small{color:#CFE6F0}
+.tage{display:flex}
+.tage span{border:2px solid #8FB3C2}
+.tage .da{background:var(--gelb);border:0;border-bottom:3px solid var(--gold)}
+.sym{display:block;flex:none;--w:calc(var(--b)*var(--p)*-1px);width:calc(var(--b)*var(--p)*1px);height:calc(var(--h)*var(--p)*1px);background:url(bilder/symbole.png) 0 calc(var(--y)*var(--p)*-1px)/calc(130px*var(--p)) calc(186px*var(--p)) no-repeat;image-rendering:pixelated}
+.muenze{--b:12;--h:12;--y:0;animation:muenze 2.2s step-end infinite}
+.flagge{--b:18;--h:18;--y:14;animation:vier .8s steps(4) infinite}
+.krone{--b:13;--h:11;--y:34;animation:krone 1.2s step-end infinite}
+.ampel{--b:26;--h:10;--y:47;animation:ampel 3.6s step-end infinite}
+.pfeile{--b:23;--h:11;--y:59;animation:vier .9s steps(4) infinite}
+.uhr{--b:15;--h:18;--y:72;animation:uhr 8s steps(8) infinite}
+.wolke{--b:14;--h:12;--y:92;animation:fuenf 1.3s steps(5) infinite}
+.frage{--b:11;--h:15;--y:106;animation:frage 1s step-end infinite}
+.pokal{--b:15;--h:14;--y:123;animation:pokal 2.8s step-end infinite}
+.auto{--b:20;--h:10;--y:139;animation:zwei .3s steps(2) infinite}
+.liste{--b:13;--h:16;--y:151;animation:liste 4s step-end infinite}
+.kegel{--b:13;--h:15;--y:169;animation:kegel 1.2s step-end infinite}
+@keyframes muenze{0%,36%,100%{background-position-x:0}6%{background-position-x:var(--w)}12%{background-position-x:calc(var(--w)*2)}18%{background-position-x:calc(var(--w)*3)}24%{background-position-x:calc(var(--w)*4)}30%{background-position-x:calc(var(--w)*5)}}
+@keyframes zwei{to{background-position-x:calc(var(--w)*2)}}
+@keyframes vier{to{background-position-x:calc(var(--w)*4)}}
+@keyframes fuenf{to{background-position-x:calc(var(--w)*5)}}
+@keyframes uhr{to{background-position-x:calc(var(--w)*8)}}
+@keyframes krone{0%,100%{background-position-x:0;transform:rotate(-14deg)}50%{background-position-x:var(--w);transform:translateY(calc(var(--p)*-1px)) rotate(-14deg)}}
+@keyframes frage{0%,100%{background-position-x:0;transform:none}50%{background-position-x:var(--w);transform:translateY(calc(var(--p)*-2px))}}
+@keyframes ampel{0%,92%,100%{background-position-x:0}12%{background-position-x:var(--w)}24%{background-position-x:calc(var(--w)*2)}36%{background-position-x:calc(var(--w)*3)}52%{background-position-x:calc(var(--w)*4)}}
+@keyframes liste{0%,100%{background-position-x:0}20%{background-position-x:var(--w)}35%{background-position-x:calc(var(--w)*2)}50%{background-position-x:calc(var(--w)*3)}}
+@keyframes pokal{0%,94%,100%{background-position-x:0}70%{background-position-x:var(--w)}78%{background-position-x:calc(var(--w)*2)}86%{background-position-x:calc(var(--w)*3)}}
+@keyframes kegel{0%,100%{transform:translateY(calc(var(--p)*1px))}33%,83%{transform:none}50%{transform:translateY(calc(var(--p)*-1px))}}
+@keyframes frisch{0%,35%{background:#2B5F78}}
+@keyframes grund{to{background-position:56px 56px}}
+@keyframes band{to{background-position-x:12px}}
+@keyframes lichter{to{stroke-dashoffset:-20}}
+@keyframes motor{50%{transform:translateY(-1px)}}
+@keyframes heute{50%{background-color:var(--gelb)}}
+@keyframes fahrt{from{transform:translateX(-50px)}to{transform:translateX(var(--weit))}}
+@keyframes rein{from{transform:translateY(14px);opacity:0}}
+@keyframes plopp{0%{transform:scale(.3)}60%{transform:scale(1.12)}100%{transform:none}}
+@keyframes blink{50%{opacity:.25}}
+.rein{animation:rein .28s steps(6) backwards}
+.plopp{animation:plopp .3s steps(7) backwards}
+/* Ziffern mit fester Breite, damit die laufende Zeit nicht zappelt */
+.lauf{display:inline-flex}
+.lauf i{font-style:normal;width:.44em;text-align:center}
+.lauf i.z{width:.22em}
+#meldung{position:absolute;left:0;right:0;text-align:center;font-family:var(--pix);color:var(--papier);text-shadow:0 3px 0 var(--tinte),3px 0 0 var(--tinte),-3px 0 0 var(--tinte),0 -3px 0 var(--tinte)}
+#meldung.gross{color:var(--gelb)}
+#meldung.rot{color:#FF7A66}
+.lenk{position:absolute;background:rgba(20,24,27,.62);display:flex;align-items:center;justify-content:center;touch-action:none}
+.lenk svg{opacity:.75}
+.pedale{position:absolute;display:flex;align-items:flex-end;touch-action:none}
+.pedal{background:rgba(20,24,27,.62);display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:6px;padding:14px 0 12px}
+.pedal i{width:62%;height:5px;background:currentColor;opacity:.28}
+.pedal span{line-height:.9;margin-top:auto}
+#gas span{color:var(--gelb)}
+#brems span{color:#FF9A86}
+.pedal.an span{color:inherit!important}
+#gas.an{background:var(--gelb);color:var(--tinte)}
+#brems.an{background:rgba(232,64,42,.92)}
+.lenk svg.an{opacity:1;color:var(--gelb)}
+/* Übergang: ein Karomuster wischt übers Bild */
+#wisch{position:fixed;inset:0 -30%;background:repeating-conic-gradient(#14181B 0 25%,#F5F2EA 0 50%) 0 0/72px 72px;transform:translateX(-101%);visibility:hidden;z-index:9}
+#wisch.zu{visibility:visible;transform:none;transition:transform .26s steps(9)}
+#wisch.auf{visibility:visible;transform:translateX(101%);transition:transform .26s steps(9)}
+#ueber{display:flex;align-items:center;justify-content:center}
+#ueber.schleier{background:rgba(12,30,40,.72)}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.spur{display:none}.fest{display:block}}
+</style>
+</head>
+<body>
+<canvas id="bild" tabindex="-1" aria-label="Rennstrecke"></canvas>
+<canvas id="regen" aria-hidden="true" hidden></canvas>
+<div id="hud" hidden></div>
+<main id="buehne"></main>
+<div id="ueber" hidden></div>
+<div id="wisch" aria-hidden="true"></div>
+<script src="js/mathe.js?v=7b2f2b88"></script>
+<script src="js/strecken.js?v=7b2f2b88"></script><script src="js/linien.js?v=7b2f2b88"></script>
+<script>
+// Welche Strecke wird geladen? Normal die von heute. Testfahrt: eine der Teststrecken, gilt nur für dieses eine Laden. Vorschau der nächsten Tage: Tipp auf die Stoppuhr, nur der Besitzer
+(() => { const lies = k => { try { return sessionStorage.getItem(k) || ''; } catch (e) { return ''; } }, anker = (location.hash.match(/^#test-(\w+)$/) || [])[1], t = lies('grandlap-test') || anker || '';
+try { sessionStorage.removeItem('grandlap-test'); } catch (e) { } if (anker) history.replaceState(null, '', location.pathname + location.search);
+R.test = R.TESTSTRECKEN.includes(t) ? t : ''; R.versatz = R.test ? 0 : Math.max(0, Math.min(6, +lies('grandlap-vorschau') || 0)); })();
+R.streckeNr = R.nurStrecke ?? (R.test ? R.STRECKEN.findIndex(s => s.id === R.test) : R.streckeAm(R.heute(new Date(Date.now() + R.versatz * 864e5)))); // nurStrecke: für die Prüfbilder in werkzeug/
+R.nacht = R.STRECKEN[R.streckeNr].zeit === 'nacht'; R.regen = !!R.STRECKEN[R.streckeNr].regen;
+R.handy = matchMedia('(pointer:coarse)').matches && Math.min(screen.width, screen.height) < 800;
+</script>
+<script src="js/rundkurs.js?v=7b2f2b88"></script>
+<script src="js/physik.js?v=7b2f2b88"></script>
+<script src="js/gegner.js?v=7b2f2b88"></script>
+<script src="js/pilot.js?v=7b2f2b88"></script>
+<script src="js/geist.js?v=7b2f2b88"></script>
+<script src="js/vorgaben.js?v=7b2f2b88"></script>
+<script src="js/bilder.js?v=7b2f2b88"></script>
+<script src="js/texturen.js?v=7b2f2b88"></script>
+<script src="js/modelle.js?v=7b2f2b88"></script>
+<script src="js/tribuene.js?v=7b2f2b88"></script>
+<script src="js/streckenrand.js?v=7b2f2b88"></script>
+<script src="js/shader.js?v=7b2f2b88"></script>
+<script src="js/grafik.js?v=7b2f2b88"></script>
+<script src="js/audio.js?v=7b2f2b88"></script>
+<script src="js/musik.js?v=7b2f2b88"></script>
+<script src="js/aufgaben.js?v=7b2f2b88"></script>
+<script src="js/netz.js?v=7b2f2b88"></script>
+<script src="js/stand.js?v=7b2f2b88"></script>
+<script src="js/spiel.js?v=7b2f2b88"></script>
+<script src="js/anzeige.js?v=7b2f2b88"></script>
+</body>
+</html>

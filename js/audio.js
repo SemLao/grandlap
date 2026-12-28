@@ -1,0 +1,59 @@
+// ===== audio.js – Motor, Getriebe, Turbo, Gras, Aufprall =====
+'use strict';
+(() => {
+  const { klemm, misch } = R;
+  // Klangprofile: zyl = Zylinder, f = Grundton eines Zündstoßes, ab = wie schnell er abklingt, st = Stärke je Zündung, ungleich = V8-Blubbern,
+  // rau = Rauschanteil, hell = obere Obertöne, eq = Betonung tief/mittel/hoch, pfeif = Turbopfeifen, popp = Fehlzündungen beim Gaswegnehmen
+  R.MOTOR = {
+    start: { zyl: 6, f: 170, ab: 620, lang: .32, st: [1, .9, .96, .88, .94, .9], ungleich: 0, rau: 1.0, hell: .22, eq: [130, 380, 1100], pfeif: .15, popp: .9, turbo: false }, // Reihensechser, glatt und hell
+    coupe: { zyl: 6, f: 145, ab: 540, lang: .35, st: [1, .82, .96, .78, .92, .85], ungleich: .12, rau: 1.2, hell: .18, eq: [105, 330, 920], pfeif: 1.8, popp: 1.15, turbo: true }, // V6 mit zwei Turbos, kräftiges Pfeifen
+    kombi: { zyl: 6, f: 150, ab: 560, lang: .34, st: [1, .86, .95, .82, .92, .88], ungleich: 0, rau: 1.1, hell: .2, eq: [110, 340, 950], pfeif: 1.6, popp: 1, turbo: true }, // Reihensechser mit Turbo
+    gt: { zyl: 8, f: 120, ab: 480, lang: .30, st: [1, .8, .95, .72, .9, .82, 1, .76], ungleich: 1, rau: 1.4, hell: .14, eq: [90, 260, 760], pfeif: .15, popp: 1.4, turbo: false }, // großer V8, tief und blubbernd
+    spezial: { zyl: 8, f: 160, ab: 650, lang: .26, st: [1, .86, .97, .8, .95, .84, 1, .82], ungleich: .45, rau: 1.2, hell: .3, eq: [120, 420, 1400], pfeif: .15, popp: 1.2, turbo: false } // Hochdrehzahl-V8, kreischt oben raus
+  };
+  R.Ton = class {
+    constructor() { this.an = true; this.laut = .8; }
+    start() { // darf der Browser erst nach einem Klick
+      if (this.c) { this.c.resume(); return; } const C = window.AudioContext || window.webkitAudioContext; if (!C) return; const c = this.c = new C(), r = R.zufall(3), sr = c.sampleRate;
+      const G = v => { const g = c.createGain(); g.gain.value = v; return g; }, F = (t, f, q, g) => { const b = c.createBiquadFilter(); b.type = t; b.frequency.value = f; if (q) b.Q.value = q; if (g) b.gain.value = g; return b; }, kette = (...k) => { for (let i = 0; i < k.length - 1; i++) k[i].connect(k[i + 1]); return k[0]; };
+      const limit = c.createDynamicsCompressor(); limit.threshold.value = -14; limit.ratio.value = 6; this.aus = G(this.an ? this.laut : 0); kette(this.aus, limit, c.destination); this.lauf = G(0); this.lauf.connect(this.aus); /* alle Dauergeräusche laufen hierüber: verstummt von selbst, wenn das Spiel hängt */
+      // Motor je Auto: so viele Zündungen pro 2 Umdrehungen wie Zylinder, jede ein bisschen anders. V8 mit Kreuz-Kurbelwelle zündet ungleichmäßig und blubbert,
+      // Reihensechser läuft glatt und hell, Vierzylinder brummt. Die Puffer-Länge (40 ms = 2 Umdrehungen bei 3000 U/min) bleibt gleich, der Grundton ergibt sich aus der Zylinderzahl.
+      const b = this.motorPuffer(R.autoKey);
+      const quelle = (buf, loop = true) => { const s = c.createBufferSource(); s.buffer = buf; s.loop = loop; s.start(); return s; }; this.motor = quelle(b); const verz = c.createWaveShaper(), k = new Float32Array(1024); for (let i = 0; i < 1024; i++) { const x = i / 512 - 1; k[i] = Math.tanh(x * 3.2) * .9; } verz.curve = k;
+      this.mVor = G(.8); this.mTief = F('lowpass', 1200, .8); this.mG = G(0); const P = this.P; this.eq = [F('peaking', P.eq[0], 1, 6), F('peaking', P.eq[1], 1.4, 4), F('peaking', P.eq[2], 1.6, 6)]; kette(this.motor, this.mVor, verz, ...this.eq, F('peaking', 2300, 1.4, 4), this.mTief, this.mG, this.lauf);
+      this.motor2 = quelle(b); this.m2F = F('lowpass', 900, .7); this.m2G = G(0); kette(this.motor2, F('peaking', 330, 1.4, 4), this.m2F, this.m2G, this.lauf); // nächster Gegner
+      const rn = c.createBuffer(1, sr * 2, sr), rd = rn.getChannelData(0); for (let i = 0; i < rd.length; i++) rd[i] = r() * 2 - 1; this.rausch = rn;
+      const kies = c.createBuffer(1, sr * 2, sr), kd = kies.getChannelData(0); for (let j = 0; j < 5200; j++) { const a = r() * kd.length | 0, l = 20 + r() * 140 | 0, s = r() ** 3 * 1.4, f = .12 + r() * .5; for (let i = 0; i < l; i++) kd[(a + i) % kd.length] += s * Math.exp(-i / l * 5) * Math.sin(i * f + r()); }
+      this.kiesG = G(0); this.kiesF = F('bandpass', 1500, .5); kette(quelle(kies), this.kiesF, this.kiesG, this.lauf); this.rollG = G(0); kette(quelle(rn), F('lowpass', 210, .7), this.rollG, this.lauf); this.windG = G(0); kette(quelle(rn), F('bandpass', 700, .4), this.windG, this.lauf); this.rutschG = G(0); this.rutschF = F('bandpass', 800, .7); kette(quelle(rn), this.rutschF, this.rutschG, this.lauf);
+      const osz = t => { const o = c.createOscillator(); o.type = t; o.start(); return o; }; this.getr = osz('triangle'); this.getr2 = osz('sine'); this.getrG = G(0); this.getr.connect(this.getrG); this.getr2.connect(this.getrG); this.getrG.connect(this.lauf); this.turbo = osz('triangle'); this.turboG = G(0); kette(this.turbo, this.turboG, this.lauf); this.quiet = osz('triangle'); this.quiet2 = osz('sawtooth'); this.quietF = F('bandpass', 1100, 4.5); this.quietG = G(0); this.quiet.connect(this.quietF); kette(this.quiet2, G(.25), this.quietF); kette(this.quietF, F('highpass', 600, .7), this.quietG, this.lauf); /* Reifenquietschen auf Asphalt */
+      this.F = F; this.G = G; this.kette = kette; this.gasAlt = 0; this.vogel = 2;
+      /* Spiel geschlossen oder Tab gewechselt: sofort alles still */ document.addEventListener('visibilitychange', () => { try { document.hidden ? c.suspend() : c.resume(); } catch { } }); addEventListener('pagehide', () => { try { c.close(); } catch { } });
+    }
+    motorPuffer(key) { // zwölf Umläufe Motorklang rechnen
+      const c = this.c, sr = c.sampleRate, r = R.zufall(3), P = this.P = R.MOTOR[key] || R.MOTOR.start, Z = P.zyl, zyk = Math.round(sr * .04), n = zyk * 12, b = c.createBuffer(1, n, sr), d = b.getChannelData(0);
+      for (let z = 0; z < 12 * Z; z++) { const a = z * zyk / Z + ((P.ungleich || 0) * [0, .55, -.3, .8, -.6, .25, -.45, .7][z % 8] + (r() - .5) * .3) * sr * .0012, st = P.st[z % P.st.length] * (.92 + r() * .16);
+        for (let i = 0; i < zyk * P.lang; i++) { const t = i / sr, v = st * (Math.exp(-t * P.ab) * Math.sin(6.283 * P.f * t * (1 - t * 10)) * 1.4 + Math.exp(-t * 1100) * (r() - .5) * P.rau + Math.exp(-t * 340) * Math.sin(6.283 * P.f * 2 * t) * .42 + Math.exp(-t * 700) * Math.sin(6.283 * P.f * 5.9 * t) * P.hell); d[(Math.round(a + i) + n) % n] += v; } }
+      { let q = 0; for (let i = 0; i < n; i++) q += d[i] * d[i]; const k2 = .38 / Math.sqrt(q / n); for (let i = 0; i < n; i++) d[i] *= k2; } /* alle Motoren gleich laut wie der alte */
+      this.motorKey = key; return b; }
+    setzeMotor(key) { // Auto gewechselt: anderer Klang
+      if (!this.c || this.motorKey === key) return; const b = this.motorPuffer(key), P = this.P, s = this.c.createBufferSource(); s.buffer = b; s.loop = true; s.connect(this.mVor); s.start(); try { this.motor.stop(); this.motor.disconnect(); } catch { } this.motor = s; this.eq.forEach((f, i) => f.frequency.value = P.eq[i]); }
+    knall(f, l, g, typ = 'lowpass', q = .8) { const c = this.c; if (!c) return; const s = c.createBufferSource(); s.buffer = this.rausch; const v = this.G(0), t = c.currentTime; v.gain.setValueAtTime(g, t); v.gain.exponentialRampToValueAtTime(.0008, t + l); this.kette(s, this.F(typ, f, q), v, this.aus); s.start(t, Math.random()); s.stop(t + l + .02); }
+    ton(f, l, g, typ = 'sine', f2) { const c = this.c; if (!c) return; const o = c.createOscillator(), v = this.G(0), t = c.currentTime; o.type = typ; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + l); v.gain.setValueAtTime(0, t); v.gain.linearRampToValueAtTime(g, t + .012); v.gain.exponentialRampToValueAtTime(.0008, t + l); o.connect(v); v.connect(this.aus); o.start(t); o.stop(t + l + .02); }
+    schalte(an) { this.an = an; if (this.c) this.aus.gain.setTargetAtTime(an ? this.laut : 0, this.c.currentTime, .05); }
+    bild(a, dt, innen, still) { // jedes Bild: Klang an den Fahrzustand anpassen
+      const c = this.c; if (!c) return; const t = c.currentTime, s = (p, v, z = .04) => p.setTargetAtTime(v, t, z), v = a.tempo, gas = a.gas, dr = a.rpm / 7500;
+      { const L = this.lauf.gain; if (L.cancelAndHoldAtTime) L.cancelAndHoldAtTime(t); else L.cancelScheduledValues(t); L.setTargetAtTime(1, t, .03); L.setTargetAtTime(0, t + .33, .07); } /* Totmann: ohne neues Bild nach 1/3 s leise */
+      s(this.motor.playbackRate, a.rpm / 3000 * (a.begrenzer && Math.random() < .5 ? .93 : 1), .02); s(this.mVor.gain, .35 + gas * .9); s(this.mTief.frequency, misch(500, 2400, dr) + gas * 3300 * (innen ? .55 : 1)); s(this.mG.gain, still ? 0 : (.11 + .17 * gas + .07 * dr) * (a.schaltZeit > 0 ? .35 : 1));
+      const z = Math.abs(a.achsW || 0) * [11.5, 0, 13.2, 9.3, 7, 5.55, 4.5, 3.75][a.gang]; s(this.getr.frequency, klemm(z * 2.15, 20, 4000)); s(this.getr2.frequency, klemm(z * 4.3 + 3, 20, 8000)); s(this.getrG.gain, still ? 0 : klemm(v / 40, 0, 1) * (.010 + .016 * gas) * (innen ? 1.7 : 1));
+      s(this.turbo.frequency, klemm(a.rpm / 60 * 21, 200, 3400)); s(this.turboG.gain, still ? 0 : (.0035 + .006 * dr) * this.P.pfeif * (.4 + .6 * gas) * (innen ? 1.6 : 1)); // Turbolader-Pfeifen (bzw. Kühlgebläse beim Porsche)
+      let sl = 0, kn = 0, lose = 0, kerb = 0, sa = 0; for (const r of a.raeder) if (r.kontakt) { sl += r.schlupf; kn++; if (r.boden != 'asphalt' && r.boden != 'kerb') lose++; else sa = Math.max(sa, r.schlupf); if (r.boden == 'kerb') kerb++; } sl /= 4; s(this.kiesG.gain, still || !kn ? 0 : klemm(v / 30, 0, 1) * .16 * lose / 4 + klemm(sl / 9, 0, 1) * .34 * lose / 4);
+      if (kerb && !still && v > 4 && Math.random() < dt * v * 1.1) this.knall(120 + Math.random() * 60, .05, .22 * kerb / 2, 'lowpass', 1.5);
+      { const g = this.nah; s(this.motor2.playbackRate, g ? klemm(g.rpm / 3000, .3, 3) : 1, .05); s(this.m2G.gain, g && !still ? klemm(18 / (g.d + 6), 0, 1) * (.06 + .1 * g.gas) : 0, .08); s(this.m2F.frequency, g ? 500 + 2500 * klemm(14 / (g.d + 4), 0, 1) : 500); } s(this.kiesF.frequency, 900 + v * 26 + sl * 60); s(this.rollG.gain, still || !kn ? 0 : klemm(v / 32, 0, 1) * .42); s(this.rutschG.gain, still || !kn ? 0 : klemm((sl - 1.5) / 9, 0, 1) * .17 * lose / 4); { const q = still || v < 3 ? 0 : klemm((sa - 4.5) / 7, 0, 1), f = 900 + klemm(sa, 0, 14) * 22 + (Math.random() - .5) * 40; s(this.quietG.gain, 0, .05); /* künstliches Quietschen aus – kommt durch echte Aufnahme */ s(this.quiet.frequency, f, .03); s(this.quiet2.frequency, f * 1.5, .03); s(this.quietF.frequency, f * 1.1, .05); } s(this.rutschF.frequency, 600 + sl * 45); s(this.windG.gain, still ? 0 : (v / 45) ** 2 * .10);
+      if (!still) { if (this.gasAlt > .6 && gas < .35 && (a.lade > .25 || !this.P.turbo)) { if (this.P.turbo) this.knall(3600, .22, .07 * this.P.pfeif, 'bandpass', 1.2); this.popp = .5 * this.P.popp; } this.gasAlt += (gas - this.gasAlt) * Math.min(1, dt * 9); if ((this.popp = Math.max(0, (this.popp || 0) - dt)) > 0 && a.rpm > 4200 && Math.random() < dt * 16) this.knall(500 + Math.random() * 700, .09, .35 + Math.random() * .3);
+        if (a.schaltet) { this.knall(1500, .05, .16, 'bandpass'); if (a.schaltet > 0 && gas > .7 && a.rpm > 5200) this.knall(700, .1, .35); a.schaltet = 0; } if (a.luftAlt > .18 && !a.luft) this.knall(170, .3, klemm(a.luftAlt, .3, 1) * 1.1); if (v > 8 && lose && Math.random() < dt * v * .12) this.knall(1600 + Math.random() * 2400, .035, .05 + Math.random() * .14, 'bandpass', 3); }
+      if (v < 6 && !this.keineVoegel && (this.vogel -= dt) < 0) { this.vogel = 1.5 + Math.random() * 5; const f = 2600 + Math.random() * 2200; for (let i = 0, n = 2 + Math.random() * 4; i < n; i++) setTimeout(() => this.ton(f * (.9 + Math.random() * .3), .09, .012, 'sine', f * (1 + Math.random() * .3)), i * 130); }
+    }
+    aufprall(st) { this.knall(260, .35, klemm(st / 12, .2, 1.2)); this.knall(1900, .16, klemm(st / 18, .08, .7), 'bandpass', 1.4); }
+  };
+})();

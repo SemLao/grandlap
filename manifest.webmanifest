@@ -1,0 +1,27 @@
+{
+ "name": "Grand Lap",
+ "short_name": "Grand Lap",
+ "description": "Eine Runde gegen die schnellste Runde des Tages. Jeden Tag eine neue Strecke, direkt im Browser, am Handy und am Computer.",
+ "lang": "de",
+ "start_url": "./",
+ "scope": "./",
+ "display": "fullscreen",
+ "display_override": [
+  "fullscreen",
+  "standalone"
+ ],
+ "background_color": "#25617C",
+ "theme_color": "#25617C",
+ "icons": [
+  {
+   "src": "bilder/zeichen_192.png",
+   "sizes": "192x192",
+   "type": "image/png"
+  },
+  {
+   "src": "bilder/zeichen_512.png",
+   "sizes": "512x512",
+   "type": "image/png"
+  }
+ ]
+}
